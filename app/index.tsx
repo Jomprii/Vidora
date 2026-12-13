@@ -155,7 +155,10 @@ export default function Vidora() {
           <View style={styles.brandMark}>
             <Feather color={colors.accentText} name="play" size={17} />
           </View>
-          <Text style={styles.brandName}>Vidora</Text>
+          <Text style={styles.brandName}>Library</Text>
+        </View>
+        <View>
+          <Feather color={colors.muted} name="search" size={23} />
         </View>
       </View>
 
@@ -166,6 +169,7 @@ export default function Vidora() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           search ? (
+            //Search Bar
             <View style={styles.searchEmpty}>
               <Feather color={colors.muted} name="search" size={25} />
               <Text style={styles.emptyTitle}>No videos found</Text>
@@ -183,11 +187,8 @@ export default function Vidora() {
                   <Feather color={colors.accentText} name="play" size={16} />
                 </View>
               </View>
-              <Text style={styles.emptyTitle}>Make yourself at home.</Text>
-              <Text style={styles.emptyBody}>
-                Add videos from your device and enjoy them without ads, noise,
-                or distractions.
-              </Text>
+              <Text style={styles.emptyTitle}>No Videos Found</Text>
+              <Text style={styles.emptyBody}>Add videos from your device</Text>
               <Pressable
                 accessibilityRole="button"
                 disabled={isImporting}
@@ -202,31 +203,20 @@ export default function Vidora() {
                   <ActivityIndicator color={colors.accentText} />
                 ) : (
                   <>
-                    <Feather color={colors.accentText} name="plus" size={18} />
-                    <Text style={styles.emptyButtonText}>
-                      Add your first video
-                    </Text>
+                    <View style={styles.permissionbtn}>
+                      <Text style={styles.emptyButtonText}>
+                        Allow Permission
+                      </Text>
+                    </View>
                   </>
                 )}
               </Pressable>
-              <Text style={styles.privacyNote}>
-                YOUR FILES STAY ON YOUR DEVICE
-              </Text>
             </View>
           )
         }
         ListHeaderComponent={
           <View>
-            <View style={styles.intro}>
-              <Text style={styles.heading}>Your library.</Text>
-            </View>
             <View style={styles.libraryHeading}>
-              <View>
-                <Text style={styles.sectionTitle}>All videos</Text>
-                <Text style={styles.videoCount}>
-                  {videos.length} {videos.length === 1 ? "video" : "videos"}
-                </Text>
-              </View>
               <Pressable
                 accessibilityLabel="Add videos"
                 accessibilityRole="button"
@@ -349,16 +339,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 36,
   },
-  intro: {
-    paddingTop: 32,
-    paddingBottom: 30,
-  },
-  heading: {
-    color: colors.text,
-    fontSize: 35,
-    fontWeight: "700",
-    letterSpacing: -1.5,
-  },
   subtitle: {
     color: colors.muted,
     fontSize: 14,
@@ -371,22 +351,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 17,
   },
-  sectionTitle: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-  },
-  videoCount: {
-    color: colors.muted,
-    fontSize: 12,
-    marginTop: 4,
-  },
   addButton: {
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: colors.accent,
+    backgroundColor: "green",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -529,17 +498,19 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 23,
   },
+  permissionbtn: {
+    backgroundColor: colors.accent,
+    color: colors.accentText,
+    borderRadius: 50,
+    borderWidth: 1,
+    borderColor: colors.border,
+    elevation: 2,
+  },
   emptyButtonText: {
     color: colors.accentText,
     fontSize: 14,
     fontWeight: "700",
-  },
-  privacyNote: {
-    color: colors.muted,
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 1.4,
-    marginTop: 19,
+    margin: 10,
   },
   searchEmpty: {
     alignItems: "center",
