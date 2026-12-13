@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as MediaLibrary from "expo-media-library/legacy";
+import * as VideoThumbnails from "expo-video-thumbnails";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -10,6 +11,7 @@ import {
   FlatList,
   Modal,
   Pressable,
+  RefreshControl,
   StatusBar,
   StyleSheet,
   Text,
@@ -18,12 +20,14 @@ import {
 } from "react-native";
 import { SafeAreaView as DeviceSafeAreaView } from "react-native-safe-area-context";
 
+// TODO: The button to allow access doesn't get removed even though the app already has access.
+
 type LibraryVideo = {
   id: string;
   uri: string;
   name: string;
   size?: number;
-  thumbnail?: any;
+  thumbnail?: string;
 };
 
 const colors = {
@@ -106,6 +110,7 @@ export default function Vidora() {
   const [search, setSearch] = useState("");
   const [playingVideo, setPlayingVideo] = useState<LibraryVideo | null>(null);
   const [hasMediaPermission, setHasMediaPermission] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Search Function
   const filteredVideos = useMemo(() => {
@@ -116,13 +121,14 @@ export default function Vidora() {
     );
   }, [search, videos]);
 
+  // Media Permission Function
   const requestMediaPermission = async () => {
     try {
-      setHasMediaPermission(true);
-
       const permission = await MediaLibrary.requestPermissionsAsync(false, [
         "video",
       ]);
+
+      setHasMediaPermission(permission.granted);
 
       if (permission.granted) {
         await loadDeviceVideos();
@@ -167,11 +173,10 @@ export default function Vidora() {
         width: video.width,
         height: video.height,
         size: 0,
+        thumnail: video.time,
       }));
 
       setVideos(formattedVideos);
-
-      console.log(`Found ${formattedVideos.length} videos`);
     } catch (error) {
       console.error("Failed to scan videos:", error);
     } finally {
@@ -179,9 +184,21 @@ export default function Vidora() {
     }
   }, []);
 
+  // Pull to refresh function
+  const onRefresh = useCallback(async () => {
+    if (!hasMediaPermission) return;
+
+    setRefreshing(true);
+
+    try {
+      await loadDeviceVideos();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [hasMediaPermission, loadDeviceVideos]);
+
   // Function to automatically scan the device for a new video
   useEffect(() => {
-    // Check existing permission when the screen opens
     const checkPermission = async () => {
       try {
         const permission = await MediaLibrary.getPermissionsAsync(false, [
@@ -239,6 +256,14 @@ export default function Vidora() {
         data={filteredVideos}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+          />
+        }
         ListEmptyComponent={
           <View style={styles.emptyCard}>
             <View style={styles.emptyArtwork}>
@@ -249,30 +274,39 @@ export default function Vidora() {
                 <Feather color={colors.accentText} name="play" size={16} />
               </View>
             </View>
+
             <Text style={styles.emptyTitle}>
               {hasMediaPermission ? "No Videos Found" : "Allow Media Access"}
             </Text>
-            <Text style={styles.emptyBody}>Add videos from your device</Text>
-            <Pressable
-              accessibilityRole="button"
-              disabled={loading}
-              onPress={requestMediaPermission}
-              style={({ pressed }) => [
-                styles.emptyButton,
-                pressed && styles.buttonPressed,
-                loading && styles.buttonDisabled,
-              ]}
-            >
-              {loading ? (
-                <ActivityIndicator color={colors.accentText} />
-              ) : (
-                <View style={styles.emptybuttonbg}>
-                  <Text style={styles.emptyButtonText}>
-                    {loading ? "Loading Videos..." : "Allow Media Access"}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
+
+            <Text style={styles.emptyBody}>
+              {hasMediaPermission
+                ? "No videos were found on your device."
+                : "Add videos from your device"}
+            </Text>
+
+            {!hasMediaPermission && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={loading}
+                onPress={requestMediaPermission}
+                style={({ pressed }) => [
+                  styles.emptyButton,
+                  pressed && styles.buttonPressed,
+                  loading && styles.buttonDisabled,
+                ]}
+              >
+                {loading ? (
+                  <ActivityIndicator color={colors.accentText} />
+                ) : (
+                  <View style={styles.emptybuttonbg}>
+                    <Text style={styles.emptyButtonText}>
+                      Allow Media Access
+                    </Text>
+                  </View>
+                )}
+              </Pressable>
+            )}
           </View>
         }
         ListHeaderComponent={
@@ -510,7 +544,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   emptyBody: {
-    maxWidth: 290,
     color: colors.muted,
     fontSize: 13,
     lineHeight: 20,
