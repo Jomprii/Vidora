@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import * as DocumentPicker from "expo-document-picker";
+import { Image } from "expo-image";
 import * as MediaLibrary from "expo-media-library/legacy";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -23,6 +23,7 @@ type LibraryVideo = {
   uri: string;
   name: string;
   size?: number;
+  thumbnail?: any;
 };
 
 const colors = {
@@ -118,7 +119,7 @@ export default function Vidora() {
 
   const requestMediaPermission = async () => {
     try {
-      setIsImporting(true);
+      setHasMediaPermission(true);
 
       const permission = await MediaLibrary.requestPermissionsAsync(false, [
         "video",
@@ -134,8 +135,6 @@ export default function Vidora() {
       }
     } catch (error) {
       console.error("Permission error:", error);
-    } finally {
-      setIsImporting(false);
     }
   };
 
@@ -237,42 +236,6 @@ export default function Vidora() {
     };
   }, [loadDeviceVideos]);
 
-  async function importVideos() {
-    setIsImporting(true);
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: "video/*",
-        copyToCacheDirectory: true,
-        multiple: true,
-      });
-
-      if (result.canceled) return;
-
-      const importedVideos = result.assets.map((asset) => ({
-        id: asset.uri,
-        uri: asset.uri,
-        name: asset.name,
-        size: asset.size,
-      }));
-
-      setVideos((currentVideos) => {
-        const existingIds = new Set(currentVideos.map((video) => video.id));
-        return [
-          ...currentVideos,
-          ...importedVideos.filter((video) => !existingIds.has(video.id)),
-        ];
-      });
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Please try importing your video again.";
-      Alert.alert("Couldn't import videos", message);
-    } finally {
-      setIsImporting(false);
-    }
-  }
-
   return (
     <DeviceSafeAreaView style={styles.screen}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
@@ -303,7 +266,9 @@ export default function Vidora() {
                 <Feather color={colors.accentText} name="play" size={16} />
               </View>
             </View>
-            <Text style={styles.emptyTitle}>No Videos Found</Text>
+            <Text style={styles.emptyTitle}>
+              {hasMediaPermission ? "No Videos Found" : "Allow Media Access"}
+            </Text>
             <Text style={styles.emptyBody}>Add videos from your device</Text>
             <Pressable
               accessibilityRole="button"
@@ -371,10 +336,15 @@ export default function Vidora() {
                 index % 3 === 2 && styles.thumbnailWarm,
               ]}
             >
-              <Feather color={colors.accent} name="film" size={23} />
-              <View style={styles.thumbnailPlay}>
-                <Feather color={colors.text} name="play" size={11} />
-              </View>
+              {item.thumbnail ? (
+                <Image
+                  source={item.thumbnail}
+                  style={styles.thumbnailImage}
+                  contentFit="cover"
+                />
+              ) : (
+                <Feather color={colors.accent} name="play" size={23} />
+              )}
             </View>
             <View style={styles.videoDetails}>
               <Text numberOfLines={1} style={styles.videoName}>
@@ -472,6 +442,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
     paddingVertical: 12,
+    backgroundColor: colors.surface,
   },
   videoRowPressed: {
     opacity: 0.7,
@@ -490,16 +461,12 @@ const styles = StyleSheet.create({
   thumbnailWarm: {
     backgroundColor: "#3A3027",
   },
-  thumbnailPlay: {
+
+  thumbnailImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 13,
     position: "absolute",
-    right: 5,
-    bottom: 5,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: "#0D1419D9",
-    alignItems: "center",
-    justifyContent: "center",
   },
   videoDetails: {
     flex: 1,
