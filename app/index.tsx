@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
-import * as MediaLibrary from "expo-media-library";
+import * as MediaLibrary from "expo-media-library/legacy";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -105,6 +105,7 @@ export default function Vidora() {
   const [search, setSearch] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [playingVideo, setPlayingVideo] = useState<LibraryVideo | null>(null);
+  const [hasMediaPermission, setHasMediaPermission] = useState(false);
 
   // Search Function
   const filteredVideos = useMemo(() => {
