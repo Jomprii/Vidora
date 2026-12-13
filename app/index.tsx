@@ -2,10 +2,11 @@ import { Feather } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as MediaLibrary from "expo-media-library";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   FlatList,
   Modal,
   Pressable,
@@ -105,7 +106,7 @@ export default function Vidora() {
   const [isImporting, setIsImporting] = useState(false);
   const [playingVideo, setPlayingVideo] = useState<LibraryVideo | null>(null);
 
-  //Search Function
+  // Search Function
   const filteredVideos = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     if (!query) return videos;
@@ -116,17 +117,24 @@ export default function Vidora() {
 
   const requestMediaPermission = async () => {
     try {
+      setIsImporting(true);
+
       const permission = await MediaLibrary.requestPermissionsAsync(false, [
         "video",
       ]);
 
       if (permission.granted) {
-        console.log("Video access granted!");
+        await loadDeviceVideos();
       } else {
-        console.log("Video access denied!");
+        Alert.alert(
+          "Permission Required",
+          "Please allow access to your videos to use the video library.",
+        );
       }
     } catch (error) {
       console.error("Permission error:", error);
+    } finally {
+      setIsImporting(false);
     }
   };
 
@@ -145,6 +153,88 @@ export default function Vidora() {
       setLoading(false);
     }
   };
+
+  const loadDeviceVideos = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      let allVideos: any[] = [];
+      let hasNextPage = true;
+      let after: string | undefined;
+
+      while (hasNextPage) {
+        const result = await MediaLibrary.getAssetsAsync({
+          mediaType: "video",
+          first: 100,
+          after,
+          sortBy: ["creationTime"],
+        });
+
+        allVideos = [...allVideos, ...result.assets];
+
+        hasNextPage = result.hasNextPage;
+        after = result.endCursor;
+      }
+
+      const formattedVideos = allVideos.map((video) => ({
+        id: video.id,
+        name: video.filename,
+        uri: video.uri,
+        duration: video.duration,
+        width: video.width,
+        height: video.height,
+        size: 0,
+      }));
+
+      setVideos(formattedVideos);
+
+      console.log(`Found ${formattedVideos.length} videos`);
+    } catch (error) {
+      console.error("Failed to scan videos:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Function to automatically scan the device for a new video
+  useEffect(() => {
+    // Check existing permission when the screen opens
+    const checkPermission = async () => {
+      try {
+        const permission = await MediaLibrary.getPermissionsAsync(false, [
+          "video",
+        ]);
+
+        if (permission.granted) {
+          await loadDeviceVideos();
+        }
+      } catch (error) {
+        console.error("Permission check failed:", error);
+      }
+    };
+
+    checkPermission();
+
+    // Listen for changes in the device media library
+    const mediaSubscription = MediaLibrary.addListener(() => {
+      loadDeviceVideos();
+    });
+
+    // Scan again when the user returns to the app
+    const appStateSubscription = AppState.addEventListener(
+      "change",
+      (nextAppState) => {
+        if (nextAppState === "active") {
+          checkPermission();
+        }
+      },
+    );
+
+    return () => {
+      mediaSubscription.remove();
+      appStateSubscription.remove();
+    };
+  }, [loadDeviceVideos]);
 
   async function importVideos() {
     setIsImporting(true);
@@ -228,7 +318,9 @@ export default function Vidora() {
                 <ActivityIndicator color={colors.accentText} />
               ) : (
                 <View style={styles.emptybuttonbg}>
-                  <Text style={styles.emptyButtonText}>Allow Permission</Text>
+                  <Text style={styles.emptyButtonText}>
+                    {loading ? "Loading Videos..." : "Allow Media Access"}
+                  </Text>
                 </View>
               )}
             </Pressable>
@@ -236,25 +328,6 @@ export default function Vidora() {
         }
         ListHeaderComponent={
           <View>
-            <View style={styles.libraryHeading}>
-              <Pressable
-                accessibilityLabel="Add videos"
-                accessibilityRole="button"
-                disabled={isImporting}
-                onPress={importVideos}
-                style={({ pressed }) => [
-                  styles.addButton,
-                  pressed && styles.buttonPressed,
-                  isImporting && styles.buttonDisabled,
-                ]}
-              >
-                {isImporting ? (
-                  <ActivityIndicator color={colors.accentText} size="small" />
-                ) : (
-                  <Feather color={colors.accentText} name="plus" size={19} />
-                )}
-              </Pressable>
-            </View>
             <View style={styles.searchBox}>
               <Feather color={colors.muted} name="search" size={17} />
               <TextInput
@@ -364,20 +437,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     marginTop: 7,
-  },
-  libraryHeading: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 17,
-  },
-  addButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: colors.accent,
-    alignItems: "center",
-    justifyContent: "center",
   },
   buttonPressed: {
     opacity: 0.78,
