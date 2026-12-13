@@ -24,14 +24,14 @@ type LibraryVideo = {
 };
 
 const colors = {
-  background: "#0D1419",
-  surface: "#151F25",
-  surfaceRaised: "#1C292F",
-  border: "#29383E",
-  text: "#F2F4EC",
-  muted: "#99A7A4",
-  accent: "#C7F36B",
-  accentText: "#18210D",
+  background: "#090D14",
+  surface: "#111827",
+  surfaceRaised: "#1E293B",
+  border: "#273449",
+  text: "#F8FAFC",
+  muted: "#94A3B8",
+  accent: "#38BDF8",
+  accentText: "#071522",
 };
 
 function formatFileSize(size?: number) {
@@ -155,11 +155,7 @@ export default function Vidora() {
           <View style={styles.brandMark}>
             <Feather color={colors.accentText} name="play" size={17} />
           </View>
-          <Text style={styles.brandName}>vidora</Text>
-        </View>
-        <View style={styles.noAdsBadge}>
-          <View style={styles.noAdsDot} />
-          <Text style={styles.noAdsText}>NO ADS. EVER.</Text>
+          <Text style={styles.brandName}>Vidora</Text>
         </View>
       </View>
 
@@ -222,11 +218,7 @@ export default function Vidora() {
         ListHeaderComponent={
           <View>
             <View style={styles.intro}>
-              <Text style={styles.eyebrow}>YOUR SPACE, YOUR RULES</Text>
               <Text style={styles.heading}>Your library.</Text>
-              <Text style={styles.subtitle}>
-                Just your videos. Nothing getting in the way.
-              </Text>
             </View>
             <View style={styles.libraryHeading}>
               <View>
@@ -352,27 +344,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: -0.8,
   },
-  noAdsBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-  },
-  noAdsDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.accent,
-  },
-  noAdsText: {
-    color: colors.muted,
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 1,
-  },
   content: {
     flexGrow: 1,
     paddingHorizontal: 24,
@@ -381,13 +352,6 @@ const styles = StyleSheet.create({
   intro: {
     paddingTop: 32,
     paddingBottom: 30,
-  },
-  eyebrow: {
-    color: colors.accent,
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.8,
-    marginBottom: 12,
   },
   heading: {
     color: colors.text,
