@@ -1,5 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
+import * as MediaLibrary from "expo-media-library";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useMemo, useState } from "react";
 import {
@@ -111,6 +112,18 @@ export default function Vidora() {
     );
   }, [search, videos]);
 
+  const requestMediaPermission = async () => {
+    const permission = await MediaLibrary.requestPermissionsAsync(false, [
+      "video",
+    ]);
+
+    if (permission.granted) {
+      console.log("Permission Granted!");
+    } else {
+      console.log("Permission Denied");
+    }
+  };
+
   async function importVideos() {
     setIsImporting(true);
     try {
@@ -192,7 +205,7 @@ export default function Vidora() {
               <Pressable
                 accessibilityRole="button"
                 disabled={isImporting}
-                onPress={importVideos}
+                onPress={requestMediaPermission}
                 style={({ pressed }) => [
                   styles.emptyButton,
                   pressed && styles.buttonPressed,
@@ -202,13 +215,9 @@ export default function Vidora() {
                 {isImporting ? (
                   <ActivityIndicator color={colors.accentText} />
                 ) : (
-                  <>
-                    <View style={styles.permissionbtn}>
-                      <Text style={styles.emptyButtonText}>
-                        Allow Permission
-                      </Text>
-                    </View>
-                  </>
+                  <View style={styles.emptybuttonbg}>
+                    <Text style={styles.emptyButtonText}>Allow Permission</Text>
+                  </View>
                 )}
               </Pressable>
             </View>
@@ -355,7 +364,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: "green",
+    backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -435,7 +444,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   emptyCard: {
-    alignItems: "center",
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 24,
@@ -446,6 +454,7 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
   emptyArtwork: {
+    alignSelf: "center",
     width: 90,
     height: 82,
     alignItems: "center",
@@ -489,7 +498,6 @@ const styles = StyleSheet.create({
   },
   emptyButton: {
     minHeight: 48,
-    width: "100%",
     borderRadius: 15,
     backgroundColor: colors.accent,
     flexDirection: "row",
@@ -498,19 +506,18 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 23,
   },
-  permissionbtn: {
+  emptybuttonbg: {
     backgroundColor: colors.accent,
     color: colors.accentText,
     borderRadius: 50,
-    borderWidth: 1,
-    borderColor: colors.border,
-    elevation: 2,
+    marginTop: 16,
   },
   emptyButtonText: {
+    alignSelf: "center",
     color: colors.accentText,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "700",
-    margin: 10,
+    margin: 12,
   },
   searchEmpty: {
     alignItems: "center",
