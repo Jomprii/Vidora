@@ -104,7 +104,6 @@ export default function Vidora() {
   const [videos, setVideos] = useState<LibraryVideo[]>([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
-  const [isImporting, setIsImporting] = useState(false);
   const [playingVideo, setPlayingVideo] = useState<LibraryVideo | null>(null);
   const [hasMediaPermission, setHasMediaPermission] = useState(false);
 
@@ -135,22 +134,6 @@ export default function Vidora() {
       }
     } catch (error) {
       console.error("Permission error:", error);
-    }
-  };
-
-  const handleAllowMedia = async () => {
-    try {
-      setLoading(true);
-
-      const deviceVideos = await getDeviceVideos();
-
-      setVideos(deviceVideos);
-
-      console.log("Videos retrieved:", deviceVideos.length);
-    } catch (error) {
-      console.error("Failed to retrieve videos:", error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -272,15 +255,15 @@ export default function Vidora() {
             <Text style={styles.emptyBody}>Add videos from your device</Text>
             <Pressable
               accessibilityRole="button"
-              disabled={isImporting}
+              disabled={loading}
               onPress={requestMediaPermission}
               style={({ pressed }) => [
                 styles.emptyButton,
                 pressed && styles.buttonPressed,
-                isImporting && styles.buttonDisabled,
+                loading && styles.buttonDisabled,
               ]}
             >
-              {isImporting ? (
+              {loading ? (
                 <ActivityIndicator color={colors.accentText} />
               ) : (
                 <View style={styles.emptybuttonbg}>
