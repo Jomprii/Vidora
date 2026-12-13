@@ -100,10 +100,12 @@ function VideoPlayerModal({
 
 export default function Vidora() {
   const [videos, setVideos] = useState<LibraryVideo[]>([]);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [playingVideo, setPlayingVideo] = useState<LibraryVideo | null>(null);
 
+  //Search Function
   const filteredVideos = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     if (!query) return videos;
@@ -113,14 +115,34 @@ export default function Vidora() {
   }, [search, videos]);
 
   const requestMediaPermission = async () => {
-    const permission = await MediaLibrary.requestPermissionsAsync(false, [
-      "video",
-    ]);
+    try {
+      const permission = await MediaLibrary.requestPermissionsAsync(false, [
+        "video",
+      ]);
 
-    if (permission.granted) {
-      console.log("Permission Granted!");
-    } else {
-      console.log("Permission Denied");
+      if (permission.granted) {
+        console.log("Video access granted!");
+      } else {
+        console.log("Video access denied!");
+      }
+    } catch (error) {
+      console.error("Permission error:", error);
+    }
+  };
+
+  const handleAllowMedia = async () => {
+    try {
+      setLoading(true);
+
+      const deviceVideos = await getDeviceVideos();
+
+      setVideos(deviceVideos);
+
+      console.log("Videos retrieved:", deviceVideos.length);
+    } catch (error) {
+      console.error("Failed to retrieve videos:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -181,47 +203,36 @@ export default function Vidora() {
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          search ? (
-            //Search Bar
-            <View style={styles.searchEmpty}>
-              <Feather color={colors.muted} name="search" size={25} />
-              <Text style={styles.emptyTitle}>No videos found</Text>
-              <Text style={styles.emptyBody}>
-                Try another title or clear your search.
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyArtwork}>
-                <View style={styles.artworkTile}>
-                  <Feather color={colors.accent} name="film" size={31} />
-                </View>
-                <View style={styles.artworkPlay}>
-                  <Feather color={colors.accentText} name="play" size={16} />
-                </View>
+          <View style={styles.emptyCard}>
+            <View style={styles.emptyArtwork}>
+              <View style={styles.artworkTile}>
+                <Feather color={colors.accent} name="film" size={31} />
               </View>
-              <Text style={styles.emptyTitle}>No Videos Found</Text>
-              <Text style={styles.emptyBody}>Add videos from your device</Text>
-              <Pressable
-                accessibilityRole="button"
-                disabled={isImporting}
-                onPress={requestMediaPermission}
-                style={({ pressed }) => [
-                  styles.emptyButton,
-                  pressed && styles.buttonPressed,
-                  isImporting && styles.buttonDisabled,
-                ]}
-              >
-                {isImporting ? (
-                  <ActivityIndicator color={colors.accentText} />
-                ) : (
-                  <View style={styles.emptybuttonbg}>
-                    <Text style={styles.emptyButtonText}>Allow Permission</Text>
-                  </View>
-                )}
-              </Pressable>
+              <View style={styles.artworkPlay}>
+                <Feather color={colors.accentText} name="play" size={16} />
+              </View>
             </View>
-          )
+            <Text style={styles.emptyTitle}>No Videos Found</Text>
+            <Text style={styles.emptyBody}>Add videos from your device</Text>
+            <Pressable
+              accessibilityRole="button"
+              disabled={isImporting}
+              onPress={requestMediaPermission}
+              style={({ pressed }) => [
+                styles.emptyButton,
+                pressed && styles.buttonPressed,
+                isImporting && styles.buttonDisabled,
+              ]}
+            >
+              {isImporting ? (
+                <ActivityIndicator color={colors.accentText} />
+              ) : (
+                <View style={styles.emptybuttonbg}>
+                  <Text style={styles.emptyButtonText}>Allow Permission</Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
         }
         ListHeaderComponent={
           <View>
